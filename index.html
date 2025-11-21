@@ -1,0 +1,678 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Go To Considered Harmful | RaSoR Ultimate Research</title>
+    
+    <!-- Palette: Deep Space (Slate-950) + Neon Accents -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/ScrollTrigger.min.js"></script>
+    
+    <!-- Fonts: Cinzel (Academic/Epic), Inter (UI), JetBrains Mono (Code) -->
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;700&family=Inter:wght@300;400;600&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        serif: ['Cinzel', 'serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    },
+                    colors: {
+                        space: { 950: '#020617', 900: '#0f172a', 800: '#1e293b' },
+                        neon: { blue: '#22d3ee', purple: '#8b5cf6', red: '#f43f5e', green: '#34d399', gold: '#fbbf24' }
+                    },
+                    animation: {
+                        'float': 'float 6s ease-in-out infinite',
+                        'glitch': 'glitch 0.3s cubic-bezier(.25, .46, .45, .94) both infinite',
+                        'scanline': 'scanline 8s linear infinite',
+                    },
+                    keyframes: {
+                        float: { '0%, 100%': { transform: 'translateY(0)' }, '50%': { transform: 'translateY(-20px)' } },
+                        glitch: {
+                            '0%': { transform: 'translate(0)' },
+                            '20%': { transform: 'translate(-2px, 2px)' },
+                            '40%': { transform: 'translate(-2px, -2px)' },
+                            '60%': { transform: 'translate(2px, 2px)' },
+                            '80%': { transform: 'translate(2px, -2px)' },
+                            '100%': { transform: 'translate(0)' }
+                        },
+                        scanline: {
+                            '0%': { transform: 'translateY(-100%)' },
+                            '100%': { transform: 'translateY(100%)' }
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        body { background-color: #020617; color: #e2e8f0; overflow-x: hidden; transition: background-color 1s ease; }
+        
+        /* Dynamic Background States */
+        body.state-chaos { background: radial-gradient(circle at 50% 50%, #1a0505 0%, #020617 100%); }
+        body.state-order { background: radial-gradient(circle at 50% 50%, #020b1c 0%, #020617 100%); }
+
+        /* Glassmorphism */
+        .glass-panel {
+            background: rgba(30, 41, 59, 0.3);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+        }
+        .glass-nav {
+            background: rgba(2, 6, 23, 0.85);
+            backdrop-filter: blur(12px);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+        }
+
+        /* Typography Gradients */
+        .text-gradient-hero { background: linear-gradient(135deg, #e2e8f0 0%, #94a3b8 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+        .text-gradient-blue { background: linear-gradient(to right, #22d3ee, #3b82f6); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+        .text-gradient-red { background: linear-gradient(to right, #f43f5e, #f97316); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+
+        /* Scrollbar */
+        ::-webkit-scrollbar { width: 8px; background: #020617; }
+        ::-webkit-scrollbar-thumb { background: #334155; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #475569; }
+
+        /* Effects */
+        .glitch-active { animation: glitch 0.2s infinite; filter: hue-rotate(90deg); }
+        .scanline::before {
+            content: " ";
+            display: block;
+            position: absolute;
+            top: 0;
+            left: 0;
+            bottom: 0;
+            right: 0;
+            background: linear-gradient(to bottom, rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.25) 50%);
+            background-size: 100% 4px;
+            z-index: 10;
+            pointer-events: none;
+        }
+        
+        .tilt-card { transition: transform 0.1s ease, box-shadow 0.1s ease; transform-style: preserve-3d; }
+        .tilt-card:hover { transform: translateZ(20px); }
+        .timeline-line { position: absolute; left: 50%; top: 0; bottom: 0; width: 2px; background: #334155; transform: translateX(-50%); }
+        @media (max-width: 768px) { .timeline-line { left: 24px; } } /* Fixed alignment for mobile */
+    </style>
+</head>
+<body class="antialiased state-order" id="main-body">
+
+    <!-- Navigation -->
+    <nav class="fixed top-0 w-full z-50 glass-nav transition-all duration-300" id="navbar">
+        <div class="max-w-7xl mx-auto px-6 h-20 flex items-center justify-between">
+            <div class="flex items-center gap-3 group cursor-pointer" onclick="window.scrollTo(0,0)">
+                <div class="w-10 h-10 rounded-full bg-gradient-to-tr from-neon-red to-neon-gold p-[2px]">
+                    <div class="w-full h-full rounded-full bg-space-950 flex items-center justify-center">
+                        <span class="font-serif font-bold text-neon-gold">R</span>
+                    </div>
+                </div>
+                <div>
+                    <span class="font-serif text-lg tracking-wider text-slate-100 block leading-none group-hover:text-neon-blue transition-colors">RaSoR</span>
+                    <span class="text-[10px] text-slate-500 uppercase tracking-widest font-sans">Research Group</span>
+                </div>
+            </div>
+            
+            <!-- Desktop Menu -->
+            <div class="hidden md:flex items-center gap-8 text-sm font-medium tracking-wide text-slate-400">
+                <a href="#analysis" class="hover:text-white transition-colors">The Problem</a>
+                <a href="#simulation" class="hover:text-neon-blue transition-colors">Simulation</a>
+                <a href="#history" class="hover:text-neon-gold transition-colors">History</a>
+                <a href="#nuance" class="hover:text-neon-green transition-colors">Modern Use</a>
+            </div>
+
+            <a href="#code-lab" class="hidden md:block px-6 py-2 rounded-full bg-slate-800 text-white text-xs font-bold uppercase tracking-widest hover:bg-neon-blue hover:text-space-950 transition-all shadow-lg ring-1 ring-white/10">
+                Code Lab
+            </a>
+
+            <!-- Mobile Menu Button -->
+            <button class="md:hidden text-slate-300 hover:text-white" onclick="toggleMobileMenu()">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"></path></svg>
+            </button>
+        </div>
+
+        <!-- Mobile Dropdown -->
+        <div id="mobile-menu" class="hidden md:hidden bg-space-900 border-b border-slate-800 absolute w-full z-40">
+            <div class="px-6 py-4 space-y-4 flex flex-col text-sm font-medium text-slate-400 bg-space-900/95 backdrop-blur-lg">
+                <a href="#analysis" onclick="toggleMobileMenu()">The Problem</a>
+                <a href="#simulation" onclick="toggleMobileMenu()">Simulation</a>
+                <a href="#history" onclick="toggleMobileMenu()">History</a>
+                <a href="#code-lab" onclick="toggleMobileMenu()" class="text-neon-blue">Code Lab</a>
+            </div>
+        </div>
+    </nav>
+
+    <main class="relative z-10 pt-20">
+        
+        <!-- Hero Section -->
+        <section class="min-h-[90vh] flex flex-col justify-center items-center px-6 relative overflow-hidden">
+            <!-- Ambient Glows -->
+            <div class="absolute top-20 left-1/4 w-96 h-96 bg-neon-blue rounded-full mix-blend-screen filter blur-[150px] opacity-10 animate-pulse"></div>
+            <div class="absolute bottom-20 right-1/4 w-96 h-96 bg-neon-purple rounded-full mix-blend-screen filter blur-[150px] opacity-10 animate-float"></div>
+
+            <div class="text-center max-w-5xl mx-auto relative z-10">
+                <div class="inline-block mb-6 animate-float">
+                    <span class="px-3 py-1 rounded border border-neon-red/30 bg-neon-red/10 text-neon-red text-[10px] font-mono font-bold tracking-[0.2em] uppercase">
+                        Critical Analysis • Vol. 11
+                    </span>
+                </div>
+                
+                <h1 class="text-5xl md:text-8xl font-serif font-bold leading-[1.1] mb-6 text-gradient-hero">
+                    Go To Statement<br>
+                    <span class="text-gradient-red italic">Considered Harmful</span>
+                </h1>
+                
+                <p class="text-lg md:text-2xl text-slate-400 max-w-2xl mx-auto leading-relaxed font-light mb-10">
+                    In 1968, Edsger W. Dijkstra didn't just criticize a keyword. He argued for the <span class="text-neon-blue font-medium">cognitive limits</span> of the human mind.
+                </p>
+
+                <div class="flex flex-col sm:flex-row gap-4 justify-center items-center">
+                    <button onclick="document.getElementById('simulation').scrollIntoView({behavior:'smooth'})" class="px-8 py-4 bg-slate-100 text-space-950 rounded-full font-bold text-xs uppercase tracking-widest hover:bg-neon-blue hover:scale-105 transition-all shadow-[0_0_30px_rgba(34,211,238,0.4)]">
+                        Launch Simulation
+                    </button>
+                    <a href="#analysis" class="text-slate-500 text-xs font-mono hover:text-white transition-colors flex items-center gap-2">
+                        READ THE ANALYSIS <span class="text-lg">↓</span>
+                    </a>
+                </div>
+            </div>
+        </section>
+
+        <!-- Deep Dive Analysis (Interactive Cards) -->
+        <section id="analysis" class="py-32 px-6 relative">
+            <div class="max-w-7xl mx-auto">
+                <div class="mb-16">
+                    <h2 class="text-neon-blue font-mono text-xs tracking-[0.3em] mb-4">// THE ARGUMENT</h2>
+                    <h3 class="text-3xl md:text-5xl font-serif font-bold text-white">Why was it Harmful?</h3>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
+                    <!-- Card 1 -->
+                    <div class="glass-panel p-8 rounded-2xl tilt-card group">
+                        <div class="w-12 h-12 rounded-lg bg-slate-800 flex items-center justify-center mb-6 group-hover:bg-neon-red/20 transition-colors">
+                            <svg class="w-6 h-6 text-neon-red" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 7m0 13V7m0 0L9 4"></path></svg>
+                        </div>
+                        <h4 class="text-xl font-bold text-white mb-3">The Coordinate Problem</h4>
+                        <p class="text-slate-400 text-sm leading-relaxed">
+                            In a loop, `i` tells you exactly where you are. With `goto`, you can arrive at a line from anywhere. The program loses its sense of "location" in time.
+                        </p>
+                    </div>
+
+                    <!-- Card 2 -->
+                    <div class="glass-panel p-8 rounded-2xl tilt-card group">
+                        <div class="w-12 h-12 rounded-lg bg-slate-800 flex items-center justify-center mb-6 group-hover:bg-neon-blue/20 transition-colors">
+                            <svg class="w-6 h-6 text-neon-blue" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                        </div>
+                        <h4 class="text-xl font-bold text-white mb-3">Verification Gap</h4>
+                        <p class="text-slate-400 text-sm leading-relaxed">
+                            Dijkstra argued that we must bridge the gap between the static program (text) and the dynamic process (execution). `Goto` widens this gap indefinitely.
+                        </p>
+                    </div>
+
+                    <!-- Card 3 -->
+                    <div class="glass-panel p-8 rounded-2xl tilt-card group">
+                        <div class="w-12 h-12 rounded-lg bg-slate-800 flex items-center justify-center mb-6 group-hover:bg-neon-purple/20 transition-colors">
+                            <svg class="w-6 h-6 text-neon-purple" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19.428 15.428a2 2 0 00-1.022-.547l-2.384-.477a6 6 0 00-3.86.517l-.318.158a6 6 0 01-3.86.517L6.05 15.21a2 2 0 00-1.806.547M8 4h8l-1 1v5.172a2 2 0 00.586 1.414l5 5c1.26 1.26.367 3.414-1.415 3.414H4.828c-1.782 0-2.674-2.154-1.414-3.414l5-5A2 2 0 009 10.172V5L8 4z"></path></svg>
+                        </div>
+                        <h4 class="text-xl font-bold text-white mb-3">Spaghetti Code</h4>
+                        <p class="text-slate-400 text-sm leading-relaxed">
+                            Unrestricted jumping leads to tangled logic paths that resemble spaghetti. It makes debugging impossible because you cannot isolate logic blocks.
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- THE SIMULATION ENGINE -->
+        <section id="simulation" class="py-32 px-6 relative bg-space-900/50 border-y border-slate-800 scanline">
+            <div class="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-2 gap-16 items-center">
+                
+                <!-- Text Side -->
+                <div class="order-2 lg:order-1">
+                    <h2 class="text-neon-red font-mono text-xs tracking-[0.3em] mb-4">// INTERACTIVE LAB</h2>
+                    <h3 class="text-4xl md:text-5xl font-serif font-bold text-white mb-6">Chaos vs. Order</h3>
+                    <div class="prose prose-invert prose-lg text-slate-400 mb-8">
+                        <p>Interact with the physics engine. <strong>Move your mouse over the box</strong> to disrupt the flow.</p>
+                        <ul class="space-y-4">
+                            <li class="flex items-center gap-3">
+                                <span class="w-2 h-2 rounded-full bg-neon-red"></span>
+                                <span><strong>Unstructured:</strong> Haphazard movement. Random connections. Impossible to predict.</span>
+                            </li>
+                            <li class="flex items-center gap-3">
+                                <span class="w-2 h-2 rounded-full bg-neon-blue"></span>
+                                <span><strong>Structured:</strong> Synchronized flow. Predictable grid logic.</span>
+                            </li>
+                        </ul>
+                    </div>
+                    
+                    <div class="flex gap-4">
+                        <button onclick="triggerChaos()" id="btn-chaos" class="flex-1 py-4 bg-slate-800 border border-slate-700 hover:border-neon-red text-slate-300 rounded-lg text-xs font-bold transition-all uppercase tracking-wider">
+                            Inject Chaos
+                        </button>
+                        <button onclick="triggerOrder()" id="btn-order" class="flex-1 py-4 bg-slate-800 border-neon-blue text-neon-blue shadow-[0_0_15px_rgba(34,211,238,0.2)] rounded-lg text-xs font-bold transition-all uppercase tracking-wider">
+                            Restore Order
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Canvas Side -->
+                <div class="order-1 lg:order-2 relative group">
+                    <div id="viz-box" class="glass-panel rounded-2xl p-1 h-[500px] w-full border-neon-blue shadow-[0_0_50px_rgba(34,211,238,0.1)] transition-all duration-700 overflow-hidden relative">
+                        
+                        <!-- Status Overlay -->
+                        <div class="absolute top-6 left-6 z-20 pointer-events-none">
+                            <div class="text-[10px] text-slate-500 font-mono mb-1 uppercase tracking-widest">Engine Status</div>
+                            <div id="viz-status" class="text-2xl font-bold text-neon-blue drop-shadow-[0_0_10px_rgba(34,211,238,0.8)]">STRUCTURED</div>
+                        </div>
+
+                        <!-- Loading Screen Overlay -->
+                        <div id="loading-screen" class="absolute inset-0 bg-space-950 z-30 flex items-center justify-center">
+                            <div class="font-mono text-neon-green text-sm">
+                                <span id="typewriter-text"></span><span class="animate-pulse">_</span>
+                            </div>
+                        </div>
+
+                        <canvas id="mainCanvas" class="w-full h-full rounded-xl bg-transparent"></canvas>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Historical Timeline -->
+        <section id="history" class="py-32 px-6">
+            <div class="max-w-7xl mx-auto">
+                <div class="text-center mb-20">
+                    <h2 class="text-neon-gold font-mono text-xs tracking-[0.3em] mb-4">// TIMELINE OF LOGIC</h2>
+                    <h3 class="text-3xl md:text-5xl font-serif font-bold text-white">The Evolution of Control Flow</h3>
+                </div>
+
+                <div class="relative">
+                    <!-- Central Line -->
+                    <div class="timeline-line bg-gradient-to-b from-transparent via-slate-700 to-transparent"></div>
+
+                    <div class="space-y-12">
+                        <!-- Item 1: 1950s -->
+                        <div class="relative flex flex-col md:flex-row items-center md:justify-between">
+                            <div class="md:w-[45%] mb-4 md:mb-0 md:text-right pr-8 pl-12 md:pl-0">
+                                <h4 class="text-2xl font-bold text-white">1950s: Assembly & Fortran</h4>
+                                <p class="text-slate-400 text-sm mt-2">Hardware was expensive. Programmers optimized for CPU cycles using direct jumps (`JMP`). `GOTO` was a necessity, not a choice.</p>
+                            </div>
+                            <div class="absolute left-6 md:left-1/2 w-4 h-4 bg-slate-800 border-2 border-neon-gold rounded-full -translate-x-1/2 mt-1 md:mt-0"></div>
+                            <div class="md:w-[45%] pl-12 md:pl-8">
+                                <div class="bg-slate-900 p-4 rounded border border-slate-800 font-mono text-xs text-slate-500">
+                                    10 IF X < 0 GOTO 50<br>20 X = X + 1<br>30 GOTO 10
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Item 2: 1968 -->
+                        <div class="relative flex flex-col md:flex-row items-center md:justify-between">
+                            <div class="md:w-[45%] order-2 md:order-1 pr-8 pl-12 md:pl-0 md:text-right">
+                                <div class="bg-neon-red/10 p-4 rounded border border-neon-red/30 font-serif italic text-neon-red text-sm">
+                                    "The quality of programmers is a decreasing function of the density of go to statements in the programs they produce."
+                                </div>
+                            </div>
+                            <div class="absolute left-6 md:left-1/2 w-6 h-6 bg-neon-red shadow-[0_0_15px_rgba(244,63,94,0.6)] rounded-full -translate-x-1/2 border-4 border-space-950 z-10 mt-1 md:mt-0"></div>
+                            <div class="md:w-[45%] order-1 md:order-2 pl-12 md:pl-8 mb-4 md:mb-0">
+                                <h4 class="text-2xl font-bold text-white">1968: The Letter</h4>
+                                <p class="text-slate-400 text-sm mt-2">Dijkstra publishes his famous letter in the ACM. It causes outrage but sparks the Structured Programming movement.</p>
+                            </div>
+                        </div>
+
+                        <!-- Item 3: 1972 -->
+                        <div class="relative flex flex-col md:flex-row items-center md:justify-between">
+                            <div class="md:w-[45%] md:text-right pr-8 pl-12 md:pl-0 mb-4 md:mb-0">
+                                <h4 class="text-2xl font-bold text-white">1972: C Language</h4>
+                                <p class="text-slate-400 text-sm mt-2">C includes `goto`, but introduces strong loops (`for`, `while`). It strikes a balance: structure for logic, `goto` for system-level cleanup.</p>
+                            </div>
+                            <div class="absolute left-6 md:left-1/2 w-4 h-4 bg-slate-800 border-2 border-neon-blue rounded-full -translate-x-1/2 mt-1 md:mt-0"></div>
+                            <div class="md:w-[45%] pl-12 md:pl-8">
+                                <div class="bg-slate-900 p-4 rounded border border-slate-800 font-mono text-xs text-neon-blue">
+                                    for (i=0; i<10; i++) { ... }
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Item 4: Modern Day -->
+                        <div class="relative flex flex-col md:flex-row items-center md:justify-between">
+                            <div class="md:w-[45%] order-2 md:order-1 pr-8 pl-12 md:pl-0 md:text-right">
+                                <div class="flex flex-wrap gap-2 justify-start md:justify-end">
+                                    <span class="px-2 py-1 bg-slate-800 text-xs rounded text-white">Java</span>
+                                    <span class="px-2 py-1 bg-slate-800 text-xs rounded text-white">Python</span>
+                                    <span class="px-2 py-1 bg-slate-800 text-xs rounded text-white">Ruby</span>
+                                </div>
+                            </div>
+                            <div class="absolute left-6 md:left-1/2 w-4 h-4 bg-neon-green rounded-full -translate-x-1/2 border-2 border-space-950 mt-1 md:mt-0"></div>
+                            <div class="md:w-[45%] order-1 md:order-2 pl-12 md:pl-8 mb-4 md:mb-0">
+                                <h4 class="text-2xl font-bold text-white">Modern Era</h4>
+                                <p class="text-slate-400 text-sm mt-2">High-level languages remove `goto` entirely. Exception handling (`try/catch`) replaces the need for jump-based error handling.</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- The "Nuance" Section -->
+        <section id="nuance" class="py-32 px-6 bg-space-900">
+            <div class="max-w-4xl mx-auto bg-slate-800/50 border border-slate-700 rounded-2xl p-12 text-center relative overflow-hidden">
+                <div class="absolute top-0 right-0 p-32 bg-neon-gold/10 rounded-full blur-3xl -translate-y-1/2 translate-x-1/2"></div>
+                
+                <h2 class="text-2xl font-bold text-white mb-6">Wait, is GOTO ever okay?</h2>
+                <p class="text-slate-300 leading-relaxed mb-8">
+                    Yes. In systems programming (like the Linux Kernel), `goto` is standard practice for <strong>centralized error cleanup</strong>. It prevents code duplication when multiple resources need to be freed.
+                </p>
+
+                <div class="bg-space-950 text-left p-6 rounded-lg border border-slate-800 font-mono text-xs overflow-x-auto inline-block max-w-full shadow-2xl">
+                    <span class="text-slate-500">// Linux Kernel Style Error Handling</span><br>
+                    <span class="text-neon-purple">int</span> init_system() {<br>
+                    &nbsp;&nbsp;<span class="text-neon-purple">if</span> (!alloc_memory()) <span class="text-neon-red">goto</span> err_mem;<br>
+                    &nbsp;&nbsp;<span class="text-neon-purple">if</span> (!open_file()) <span class="text-neon-red">goto</span> err_file;<br>
+                    &nbsp;&nbsp;<span class="text-neon-green">return</span> 0;<br>
+                    <br>
+                    <span class="text-neon-gold">err_file:</span> free_memory();<br>
+                    <span class="text-neon-gold">err_mem:</span> log_error("Failed");<br>
+                    &nbsp;&nbsp;<span class="text-neon-purple">return</span> -1;<br>
+                    }
+                </div>
+            </div>
+        </section>
+
+        <!-- Code Lab -->
+        <section id="code-lab" class="py-32 px-6">
+            <div class="max-w-7xl mx-auto text-center mb-16">
+                <h2 class="text-neon-blue font-mono text-xs tracking-[0.3em] mb-4">// CODE LAB</h2>
+                <h3 class="text-4xl font-serif font-bold text-white">Refactor the Legacy</h3>
+            </div>
+            
+            <div class="max-w-7xl mx-auto grid grid-cols-1 md:grid-cols-2 gap-6">
+                <!-- Legacy -->
+                <div class="ide-window bg-space-950 border border-slate-800 rounded-lg overflow-hidden">
+                    <div class="flex items-center px-4 py-2 bg-slate-900 border-b border-slate-800">
+                        <div class="flex gap-2">
+                            <div class="w-3 h-3 rounded-full bg-red-500"></div>
+                            <div class="w-3 h-3 rounded-full bg-yellow-500"></div>
+                        </div>
+                        <span class="ml-4 text-xs text-slate-500">legacy.c</span>
+                    </div>
+                    <div class="p-6 font-mono text-sm text-slate-400">
+                        10 <span class="text-neon-purple">if</span> x < 0 <span class="text-neon-red">goto</span> 50<br>
+                        20 print("Processing")<br>
+                        30 x = x - 1<br>
+                        40 <span class="text-neon-red">goto</span> 10<br>
+                        50 print("Done")
+                    </div>
+                </div>
+                <!-- Modern -->
+                <div class="ide-window bg-space-950 border border-neon-blue/30 rounded-lg overflow-hidden shadow-[0_0_30px_rgba(34,211,238,0.05)]">
+                    <div class="flex items-center px-4 py-2 bg-slate-900 border-b border-slate-800">
+                        <div class="flex gap-2">
+                            <div class="w-3 h-3 rounded-full bg-red-500"></div>
+                            <div class="w-3 h-3 rounded-full bg-yellow-500"></div>
+                        </div>
+                        <span class="ml-4 text-xs text-slate-500">modern.py</span>
+                    </div>
+                    <div class="p-6 font-mono text-sm text-slate-400">
+                        <span class="text-neon-purple">while</span> x >= 0:<br>
+                        &nbsp;&nbsp;print(<span class="text-neon-green">"Processing"</span>)<br>
+                        &nbsp;&nbsp;x -= 1<br>
+                        print(<span class="text-neon-green">"Done"</span>)
+                    </div>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <footer class="py-12 text-center border-t border-slate-800 bg-space-900">
+        <p class="font-serif text-lg text-slate-500 italic mb-4">"Elegance is not an optional luxury."</p>
+        <div class="flex justify-center items-center gap-2 mb-8">
+            <div class="w-8 h-8 rounded-full bg-gradient-to-tr from-neon-red to-neon-gold p-[1px]">
+                <div class="w-full h-full rounded-full bg-space-950 flex items-center justify-center text-[10px] font-serif text-neon-gold">R</div>
+            </div>
+            <span class="text-slate-300 font-bold tracking-wide">RaSoR</span>
+        </div>
+        <p class="text-xs text-slate-600 uppercase tracking-widest">© 2025 Ramanujan Society of Research</p>
+    </footer>
+
+    <script>
+        // --- Mobile Menu ---
+        function toggleMobileMenu() {
+            const menu = document.getElementById('mobile-menu');
+            menu.classList.toggle('hidden');
+        }
+
+        // --- Advanced Particle Engine ---
+        const canvas = document.getElementById('mainCanvas');
+        const ctx = canvas.getContext('2d');
+        let width, height;
+        let particles = [];
+        let mode = 'order';
+        let mouse = { x: -1000, y: -1000 };
+
+        const CONFIG = {
+            order: { speed: 2, color: '#22d3ee', line: 'rgba(34, 211, 238, 0.1)' },
+            chaos: { speed: 8, color: '#f43f5e', line: 'rgba(244, 63, 94, 0.3)' }
+        };
+
+        function resizeCanvas() {
+            const container = document.getElementById('viz-box');
+            const dpr = window.devicePixelRatio || 1;
+            
+            // Set internal dimensions to match DPR for crisp rendering
+            width = container.offsetWidth;
+            height = container.offsetHeight;
+            
+            canvas.width = width * dpr;
+            canvas.height = height * dpr;
+            
+            // Scale context to match DPR
+            ctx.scale(dpr, dpr);
+            
+            // IMPORTANT: Reset particles on resize to match new grid
+            createParticles();
+        }
+
+        function createParticles() {
+            particles = [];
+            const count = width < 600 ? 40 : 80; // Responsive particle count
+            
+            // Create Grid for Order Mode
+            const cols = 10;
+            const colStep = width / cols;
+            const rowStep = height / 8;
+
+            for (let i = 0; i < count; i++) {
+                const col = i % cols;
+                const row = Math.floor(i / cols);
+                
+                particles.push({
+                    x: Math.random() * width,
+                    y: Math.random() * height,
+                    // Order Target
+                    tx: (col * colStep) + (colStep/2),
+                    ty: (row * rowStep) + (rowStep/2),
+                    // Velocity
+                    vx: (Math.random() - 0.5) * 2,
+                    vy: (Math.random() - 0.5) * 2,
+                    size: Math.random() * 2 + 2
+                });
+            }
+        }
+
+        function update() {
+            // Only clear visible area logic handled by canvas API
+            ctx.clearRect(0, 0, width, height);
+            
+            particles.forEach((p, i) => {
+                // Mouse Interaction Distance
+                const dx = p.x - mouse.x;
+                const dy = p.y - mouse.y;
+                const dist = Math.hypot(dx, dy);
+                const force = Math.max(0, 100 - dist) / 100; // 0 to 1 force
+
+                if (mode === 'chaos') {
+                    // Chaos Physics
+                    p.x += p.vx * CONFIG.chaos.speed;
+                    p.y += p.vy * CONFIG.chaos.speed;
+                    
+                    // Mouse Repel in Chaos
+                    if (dist < 100) {
+                        p.x += (dx / dist) * force * 20;
+                        p.y += (dy / dist) * force * 20;
+                    }
+
+                    // Bounce
+                    if (p.x < 0 || p.x > width) p.vx *= -1;
+                    if (p.y < 0 || p.y > height) p.vy *= -1;
+
+                    ctx.fillStyle = CONFIG.chaos.color;
+                    
+                    // Optimized Connection Loop
+                    // Reduce checks for performance: only check nearby indices roughly
+                    for (let j = i + 1; j < particles.length; j++) {
+                         const p2 = particles[j];
+                         // Quick distance check optimization
+                         if (Math.abs(p.x - p2.x) > 150 || Math.abs(p.y - p2.y) > 150) continue;
+
+                         const d = Math.hypot(p.x - p2.x, p.y - p2.y);
+                         if (d < 120 && Math.random() > 0.98) { // Faint random lines
+                            ctx.beginPath();
+                            ctx.strokeStyle = CONFIG.chaos.line;
+                            ctx.moveTo(p.x, p.y);
+                            ctx.lineTo(p2.x, p2.y);
+                            ctx.stroke();
+                         }
+                    }
+
+                } else {
+                    // Order Physics
+                    let targetX = p.tx;
+                    let targetY = p.ty;
+
+                    // Mouse Ripple in Order
+                    if (dist < 150) {
+                        targetX += (dx / dist) * force * 50;
+                        targetY += (dy / dist) * force * 50;
+                    }
+
+                    // Move to grid with easing
+                    p.x += (targetX - p.x) * 0.08;
+                    p.y += (targetY - p.y) * 0.08;
+                    
+                    // Flow effect (Gentle Sine)
+                    p.x += Math.sin(Date.now() * 0.002 + i) * 0.5;
+
+                    ctx.fillStyle = CONFIG.order.color;
+
+                    // Structured Grid Connections
+                    if ((i + 1) % 10 !== 0 && particles[i+1]) {
+                        ctx.beginPath();
+                        ctx.strokeStyle = CONFIG.order.line;
+                        ctx.moveTo(p.x, p.y);
+                        ctx.lineTo(particles[i+1].x, particles[i+1].y);
+                        ctx.stroke();
+                    }
+                }
+
+                ctx.beginPath();
+                ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+                ctx.fill();
+            });
+
+            requestAnimationFrame(update);
+        }
+
+        function triggerChaos() {
+            mode = 'chaos';
+            triggerGlitch();
+            document.body.className = "antialiased state-chaos";
+            document.getElementById('viz-status').innerText = "UNSTRUCTURED (CHAOS)";
+            document.getElementById('viz-status').className = "text-2xl font-bold text-neon-red drop-shadow-[0_0_10px_rgba(244,63,94,0.8)]";
+            document.getElementById('viz-box').style.borderColor = '#f43f5e';
+            document.getElementById('viz-box').style.boxShadow = '0 0 50px rgba(244, 63, 94, 0.2)';
+            
+            // Scramble velocities
+            particles.forEach(p => {
+                p.vx = (Math.random() - 0.5) * 2;
+                p.vy = (Math.random() - 0.5) * 2;
+            });
+        }
+
+        function triggerOrder() {
+            mode = 'order';
+            triggerGlitch();
+            document.body.className = "antialiased state-order";
+            document.getElementById('viz-status').innerText = "STRUCTURED (ORDER)";
+            document.getElementById('viz-status').className = "text-2xl font-bold text-neon-blue drop-shadow-[0_0_10px_rgba(34,211,238,0.8)]";
+            document.getElementById('viz-box').style.borderColor = '#22d3ee';
+            document.getElementById('viz-box').style.boxShadow = '0 0 50px rgba(34, 211, 238, 0.2)';
+        }
+
+        function triggerGlitch() {
+            const box = document.getElementById('viz-box');
+            box.classList.add('glitch-active');
+            setTimeout(() => box.classList.remove('glitch-active'), 300);
+        }
+
+        // Mouse Tracking
+        const vizBox = document.getElementById('viz-box');
+        vizBox.addEventListener('mousemove', (e) => {
+            const rect = vizBox.getBoundingClientRect();
+            mouse.x = e.clientX - rect.left;
+            mouse.y = e.clientY - rect.top;
+        });
+        vizBox.addEventListener('mouseleave', () => {
+            mouse.x = -1000;
+            mouse.y = -1000;
+        });
+
+        // Typewriter Effect Logic
+        function typeWriter(text, i, fn) {
+            if (i < text.length) {
+                document.getElementById("typewriter-text").innerHTML = text.substring(0, i+1);
+                setTimeout(() => typeWriter(text, i + 1, fn), 25); // Speed
+            } else if (fn) {
+                setTimeout(fn, 500);
+            }
+        }
+
+        // Initialization
+        window.addEventListener('resize', resizeCanvas);
+        
+        window.onload = () => {
+            resizeCanvas();
+            
+            // Start Typewriter Sequence
+            const bootText = "> INITIALIZING KERNEL...\n> LOADING PHYSICS ENGINE...\n> SYSTEM READY.";
+            typeWriter(bootText, 0, () => {
+                // Fade out loading screen ONLY after typing finishes
+                const loader = document.getElementById('loading-screen');
+                loader.style.transition = 'opacity 0.8s ease';
+                loader.style.opacity = '0';
+                setTimeout(() => { 
+                    loader.style.display = 'none'; // Remove completely to prevent blocking clicks
+                }, 800);
+            });
+
+            // Start Loop
+            update();
+        };
+
+        // GSAP Animations
+        gsap.registerPlugin(ScrollTrigger);
+        gsap.from(".tilt-card", {
+            y: 50, opacity: 0, duration: 1, stagger: 0.2,
+            scrollTrigger: { trigger: "#analysis", start: "top 80%" }
+        });
+    </script>
+</body>
+</html>
